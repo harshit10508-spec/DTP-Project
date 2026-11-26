@@ -165,7 +165,7 @@ export default function RegisterPage() {
 
           <p className="mt-5 text-center text-sm text-slate-600">
             {t('alreadyRegistered')}{' '}
-            <Link to="/login" className="text-emerald-700 font-medium hover:underline">
+            <Link to="/signin" className="text-emerald-700 font-medium hover:underline">
               {t('signIn')}
             </Link>
           </p>

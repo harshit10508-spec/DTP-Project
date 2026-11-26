@@ -23,6 +23,16 @@ describe('SmartFarm Full-Stack API Integration Tests', () => {
     expect(res.body.success).toBe(true);
   });
 
+  it('serves the seeded demo dashboard publicly without exposing the protected dashboard route', async () => {
+    const publicDashboard = await request(app).get('/api/dashboard/public');
+    expect(publicDashboard.status).toBe(200);
+    expect(publicDashboard.body.data.overview.totalFarms).toBe(2);
+    expect(publicDashboard.body.data.overview.totalFields).toBe(3);
+
+    const protectedDashboard = await request(app).get('/api/dashboard');
+    expect(protectedDashboard.status).toBe(401);
+  });
+
   it('initializes demo data and accepts the demo farmer credentials', async () => {
     const login = await request(app).post('/api/auth/login').send({
       email: 'demo@smartfarm.io',

@@ -29,7 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { LocalizedContent, useLanguage } from '../context/LanguageContext';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -39,7 +39,7 @@ export default function DashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
-      const res = await api.get('/dashboard');
+      const res = await api.get(user ? '/dashboard' : '/dashboard/public');
       setData(res.data.data);
       setError('');
     } catch (err) {
@@ -47,13 +47,14 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
+    if (authLoading) return undefined;
     loadDashboard();
     const id = setInterval(loadDashboard, 15000);
     return () => clearInterval(id);
-  }, [loadDashboard]);
+  }, [authLoading, loadDashboard]);
 
   const handleLoadSampleSetup = async () => {
     setBusy(true);
@@ -107,6 +108,8 @@ export default function DashboardPage() {
 
   const ov = data?.overview || {};
   const fields = data?.fields || [];
+  const demoModeEnabled = user?.demoModeEnabled ?? true;
+  const publicReadOnly = !user;
 
   return (
     <LocalizedContent><div className="space-y-6">
@@ -115,23 +118,27 @@ export default function DashboardPage() {
         <div className="flex items-start gap-3">
           <div
             className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${
-              user?.demoModeEnabled ? 'bg-amber-500' : 'bg-emerald-600'
+              demoModeEnabled ? 'bg-amber-500' : 'bg-emerald-600'
             }`}
           />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-semibold text-slate-900">
-                {user?.demoModeEnabled
+                {publicReadOnly
+                  ? 'Public Demo Dashboard (Read-only)'
+                  : demoModeEnabled
                   ? 'Demo Mode Active (Simulated IoT Telemetry)'
                   : 'Hardware Integration Mode'}
               </span>
               <StatusBadge
-                label={user?.demoModeEnabled ? 'DEMO DATA' : 'HARDWARE'}
-                variant={user?.demoModeEnabled ? 'warning' : 'success'}
+                label={publicReadOnly ? 'PUBLIC SAMPLE DATA' : demoModeEnabled ? 'DEMO DATA' : 'HARDWARE'}
+                variant={demoModeEnabled ? 'warning' : 'success'}
               />
             </div>
             <p className="text-xs text-slate-600 mt-0.5">
-              {user?.demoModeEnabled
+              {publicReadOnly
+                ? 'Viewing the seeded demo farm without signing in. Sign in to manage a farmer account.'
+                : demoModeEnabled
                 ? 'Arduino/ESP8266 hardware is not required right now. Realistic soil moisture, pump cycles, and PIR/IR events are simulated and tagged separately from future hardware records.'
                 : 'Listening for authenticated ESP8266/Arduino sensor payloads via /api/device/* endpoints.'}
             </p>
@@ -139,7 +146,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {fields.length === 0 && (
+          {user && fields.length === 0 && (
             <button
               type="button"
               disabled={busy}
@@ -150,7 +157,7 @@ export default function DashboardPage() {
               {t('loadSampleFarm')}
             </button>
           )}
-          {fields.length > 0 && (
+          {user && fields.length > 0 && (
             <>
               <button
                 type="button"

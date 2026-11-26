@@ -57,6 +57,11 @@ export default function Layout() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return undefined;
+    }
+
     let active = true;
     const fetchUnread = async () => {
       try {
@@ -72,11 +77,11 @@ export default function Layout() {
       active = false;
       clearInterval(id);
     };
-  }, [location.pathname]);
+  }, [location.pathname, user]);
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate('/');
   };
 
   return (
@@ -266,21 +271,33 @@ export default function Layout() {
 
               {profileMenuOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-md py-1 z-30">
-                  <Link
-                    to="/settings"
-                    className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    <UserIcon className="w-4 h-4 text-slate-400" />
-                    {t('profileSettings')}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    {t('signOut')}
-                  </button>
+                  {user ? (
+                    <>
+                      <Link
+                        to="/settings"
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                      >
+                        <UserIcon className="w-4 h-4 text-slate-400" />
+                        {t('profileSettings')}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        {t('signOut')}
+                      </button>
+                    </>
+                  ) : (
+                    <Link
+                      to="/signin"
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <UserIcon className="w-4 h-4 text-slate-400" />
+                      Sign in
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

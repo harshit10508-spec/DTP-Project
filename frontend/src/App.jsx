@@ -23,27 +23,24 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          <Route path="/signin" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
           <Route
             path="/"
-            element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }
+            element={<Layout />}
           >
             <Route index element={<DashboardPage />} />
-            <Route path="moisture" element={<MoisturePage />} />
-            <Route path="irrigation" element={<IrrigationPage />} />
-            <Route path="animal-detection" element={<AnimalDetectionPage />} />
-            <Route path="weather" element={<WeatherPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="farms" element={<FarmManagementPage />} />
-            <Route path="devices" element={<DevicesPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+            <Route path="moisture" element={<ProtectedRoute><MoisturePage /></ProtectedRoute>} />
+            <Route path="irrigation" element={<ProtectedRoute><IrrigationPage /></ProtectedRoute>} />
+            <Route path="animal-detection" element={<ProtectedRoute><AnimalDetectionPage /></ProtectedRoute>} />
+            <Route path="weather" element={<ProtectedRoute><WeatherPage /></ProtectedRoute>} />
+            <Route path="notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+            <Route path="analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+            <Route path="farms" element={<ProtectedRoute><FarmManagementPage /></ProtectedRoute>} />
+            <Route path="devices" element={<ProtectedRoute><DevicesPage /></ProtectedRoute>} />
+            <Route path="settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

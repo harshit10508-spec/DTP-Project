@@ -20,6 +20,8 @@ It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, wat
 10. **Sensor & Device Management**: Device registry (`soil_moisture`, `pir`, `ir_laser`, `arduino_esp8266`, `pump_controller`), simulated online/offline toggling, and hardware API key generation/rotation.
 11. **Settings**: Farmer profile, weather location, default irrigation thresholds, notification channel preferences, Demo Mode toggle, and password change.
 
+The root URL opens a public, read-only dashboard using only the seeded demo farm. Sign in at `/signin` to access and manage an authenticated farmer account. The old `/login` URL redirects to the public dashboard.
+
 ---
 
 ## Folder Structure
@@ -145,6 +147,8 @@ Import the repository and set the Vercel **Root Directory** to `frontend`. Verce
 - `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api`
 
 The included [`frontend/vercel.json`](./frontend/vercel.json) enables client-side route fallback. Configure the Render `CLIENT_URL` to match the final Vercel origin exactly. Production builds require `VITE_API_URL`; localhost is used only for local development.
+
+The public dashboard endpoint (`GET /api/dashboard/public`) exposes the seeded demo dashboard only. Other farmer APIs and all write operations remain protected by authentication.
 
 ---
 
