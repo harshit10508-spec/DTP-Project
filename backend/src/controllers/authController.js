@@ -1,0 +1,136 @@
+import jwt from 'jsonwebtoken';
+import env from '../config/env.js';
+import User from '../models/User.js';
+import { AppError } from '../middleware/errorMiddleware.js';
+
+function signToken(userId) {
+  return jwt.sign({ id: userId }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+  });
+}
+
+export async function register(req, res, next) {
+  try {
+    const { name, email, password, phone, location } = req.body;
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      throw new AppError('An account with this email already exists.', 409);
+    }
+
+    const user = await User.create({
+      name,
+      email,
+      password,
+      phone: phone || '',
+      location: location || undefined,
+    });
+
+    const token = signToken(user._id);
+    res.status(201).json({
+      success: true,
+      message: 'Farmer account registered successfully.',
+      token,
+      user: user.toSafeObject(),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function login(req, res, next) {
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email: email.toLowerCase() }).select(
+      '+password'
+    );
+
+    if (!user || !(await user.comparePassword(password))) {
+      throw new AppError('Invalid email or password.', 401);
+    }
+
+    const token = signToken(user._id);
+    res.json({
+      success: true,
+      message: 'Login successful.',
+      token,
+      user: user.toSafeObject(),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logout(_req, res) {
+  res.json({
+    success: true,
+    message: 'Logged out successfully.',
+  });
+}
+
+export async function getMe(req, res) {
+  res.json({
+    success: true,
+    user: req.user.toSafeObject(),
+  });
+}
+
+export async function updateProfile(req, res, next) {
+  try {
+    const allowedFields = [
+      'name',
+      'phone',
+      'location',
+      'irrigationSettings',
+      'notificationPreferences',
+      'demoModeEnabled',
+    ];
+
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        if (
+          typeof req.body[key] === 'object' &&
+          !Array.isArray(req.body[key]) &&
+          req.body[key] !== null
+        ) {
+          req.user[key] = {
+            ...(req.user[key]?.toObject ? req.user[key].toObject() : req.user[key]),
+            ...req.body[key],
+          };
+        } else {
+          req.user[key] = req.body[key];
+        }
+      }
+    }
+
+    await req.user.save();
+    res.json({
+      success: true,
+      message: 'Settings and profile updated successfully.',
+      user: req.user.toSafeObject(),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user._id).select('+password');
+
+    if (!(await user.comparePassword(currentPassword))) {
+      throw new AppError('Current password is incorrect.', 400);
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Password updated successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
