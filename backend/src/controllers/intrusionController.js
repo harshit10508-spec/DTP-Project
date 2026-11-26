@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
 import AnimalDetection from '../models/AnimalDetection.js';
 import Field from '../models/Field.js';
 import Sensor from '../models/Sensor.js';
+import { isValidId } from '../models/memoryModel.js';
 import { recordAnimalDetection } from '../services/intrusionService.js';
 import { createNotification } from '../services/notificationService.js';
 import { parseDateRangeQuery } from '../utils/helpers.js';
@@ -48,8 +48,6 @@ export async function getDetections(req, res, next) {
     const startOfWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const startOfMonth = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-
     const [
       detections,
       total,
@@ -74,7 +72,7 @@ export async function getDetections(req, res, next) {
       AnimalDetection.countDocuments({ userId, detectedAt: { $gte: startOfWeek } }),
       AnimalDetection.countDocuments({ userId, detectedAt: { $gte: startOfMonth } }),
       AnimalDetection.aggregate([
-        { $match: { userId: userObjectId } },
+        { $match: { userId } },
         {
           $group: {
             _id: '$farmZone',

@@ -1,116 +1,32 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
+import Farm from './Farm.js';
+import Field from './Field.js';
 
-const pumpEventSchema = new mongoose.Schema(
-  {
-    eventType: {
-      type: String,
-      enum: ['START', 'STOP'],
-      required: true,
-    },
-    timestamp: {
-      type: Date,
-      required: true,
-      default: Date.now,
-    },
-    reason: {
-      type: String,
-      required: true,
-    },
-    dataSource: {
-      type: String,
-      enum: ['demo', 'hardware'],
-      default: 'demo',
-    },
-  },
-  { _id: false }
-);
+export default class PumpLog extends MemoryModel {
+  static defaults = {
+    deviceId: 'PUMP-01',
+    status: 'running',
+    startTime: () => new Date(),
+    stopTime: null,
+    durationSeconds: 0,
+    stopReason: '',
+    estimatedWaterLiters: 0,
+    dataSource: 'demo',
+    events: [],
+  };
+  static references = {
+    farmId: { model: Farm },
+    fieldId: { model: Field },
+  };
 
-const pumpLogSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    farmId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Farm',
-      required: true,
-      index: true,
-    },
-    fieldId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Field',
-      required: true,
-      index: true,
-    },
-    deviceId: {
-      type: String,
-      default: 'PUMP-01',
-      trim: true,
-    },
-    status: {
-      type: String,
-      enum: ['running', 'completed'],
-      default: 'running',
-      index: true,
-    },
-    startTime: {
-      type: Date,
-      required: true,
-      default: Date.now,
-      index: true,
-    },
-    stopTime: {
-      type: Date,
-      default: null,
-    },
-    durationSeconds: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-    activationReason: {
-      type: String,
-      enum: ['automatic', 'manual', 'hardware_auto', 'safety_cutoff'],
-      required: true,
-    },
-    stopReason: {
-      type: String,
-      default: '',
-    },
-    triggerMoisture: {
-      type: Number,
-      min: 0,
-      max: 100,
-    },
-    endMoisture: {
-      type: Number,
-      min: 0,
-      max: 100,
-    },
-    estimatedWaterLiters: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-    dataSource: {
-      type: String,
-      enum: ['demo', 'hardware'],
-      default: 'demo',
-      index: true,
-    },
-    events: {
-      type: [pumpEventSchema],
-      default: [],
-    },
-  },
-  { timestamps: true }
-);
-
-pumpLogSchema.index({ userId: 1, startTime: -1 });
-pumpLogSchema.index({ userId: 1, fieldId: 1, status: 1 });
-
-export default mongoose.model('PumpLog', pumpLogSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId || !values.farmId || !values.fieldId) errors.references = 'Farmer, farm and field are required';
+    if (!['running', 'completed'].includes(values.status)) errors.status = 'Invalid pump status';
+    if (!['automatic', 'manual', 'hardware_auto', 'safety_cutoff'].includes(values.activationReason)) {
+      errors.activationReason = 'Invalid pump activation reason';
+    }
+    if (!['demo', 'hardware'].includes(values.dataSource)) errors.dataSource = 'Invalid data source';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}

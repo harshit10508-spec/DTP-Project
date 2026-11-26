@@ -8,11 +8,14 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const env = {
-  port: Number(process.env.PORT) || 5000,
+  port: Number(process.env.PORT || 5000),
   nodeEnv: process.env.NODE_ENV || 'development',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/smartfarm',
-  useInMemoryDb: process.env.USE_IN_MEMORY_DB === 'true',
+  clientUrls: (process.env.CLIENT_URLS || '')
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean),
+  vercelUrl: process.env.VERCEL_URL || '',
   jwtSecret:
     process.env.JWT_SECRET ||
     (process.env.NODE_ENV === 'production'

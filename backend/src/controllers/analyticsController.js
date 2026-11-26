@@ -1,11 +1,11 @@
-import mongoose from 'mongoose';
 import MoistureReading from '../models/MoistureReading.js';
 import PumpLog from '../models/PumpLog.js';
 import AnimalDetection from '../models/AnimalDetection.js';
+import { isValidId } from '../models/memoryModel.js';
 
 export async function getAnalytics(req, res, next) {
   try {
-    const userId = new mongoose.Types.ObjectId(req.user._id);
+    const userId = req.user._id;
     const { period = 'daily', fieldId, dataSource } = req.query;
 
     const now = new Date();
@@ -24,8 +24,8 @@ export async function getAnalytics(req, res, next) {
     }
 
     const baseMatch = { userId };
-    if (fieldId && mongoose.isValidObjectId(fieldId)) {
-      baseMatch.fieldId = new mongoose.Types.ObjectId(fieldId);
+    if (fieldId && isValidId(fieldId)) {
+      baseMatch.fieldId = fieldId;
     }
     if (dataSource && ['demo', 'hardware'].includes(dataSource)) {
       baseMatch.dataSource = dataSource;
@@ -152,7 +152,7 @@ export async function getAnalytics(req, res, next) {
 
 export async function exportAnalyticsCsv(req, res, next) {
   try {
-    const userId = new mongoose.Types.ObjectId(req.user._id);
+    const userId = req.user._id;
     const { period = 'daily', fieldId } = req.query;
 
     const now = new Date();
@@ -166,8 +166,8 @@ export async function exportAnalyticsCsv(req, res, next) {
       period === 'monthly' ? '%Y-%m' : period === 'weekly' ? '%Y-W%V' : '%Y-%m-%d';
 
     const match = { userId };
-    if (fieldId && mongoose.isValidObjectId(fieldId)) {
-      match.fieldId = new mongoose.Types.ObjectId(fieldId);
+    if (fieldId && isValidId(fieldId)) {
+      match.fieldId = fieldId;
     }
 
     const [moisture, pump, intrusions] = await Promise.all([

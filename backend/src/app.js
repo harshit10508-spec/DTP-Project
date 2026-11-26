@@ -18,20 +18,38 @@ import deviceRoutes from './routes/deviceRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
-const allowedClientOrigins = [env.clientUrl];
-const configuredClientUrl = new URL(env.clientUrl);
+const configuredClientOrigins = [
+  env.clientUrl,
+  ...env.clientUrls,
+  ...(env.vercelUrl ? [`https://${env.vercelUrl.replace(/^https?:\/\//, '')}`] : []),
+].filter(Boolean);
+const allowedClientOrigins = [];
 
-if (configuredClientUrl.hostname === 'localhost' || configuredClientUrl.hostname === '127.0.0.1') {
-  const loopbackAlias = new URL(configuredClientUrl);
-  loopbackAlias.hostname =
-    configuredClientUrl.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
-  allowedClientOrigins.push(loopbackAlias.origin);
+for (const origin of configuredClientOrigins) {
+  try {
+    const configured = new URL(origin);
+    if (!allowedClientOrigins.includes(configured.origin)) {
+      allowedClientOrigins.push(configured.origin);
+    }
+    if (configured.hostname === 'localhost' || configured.hostname === '127.0.0.1') {
+      const alias = new URL(configured);
+      alias.hostname = configured.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+      if (!allowedClientOrigins.includes(alias.origin)) allowedClientOrigins.push(alias.origin);
+    }
+  } catch {
+    throw new Error(`Invalid frontend origin configured for CORS: ${origin}`);
+  }
 }
 
 app.use(helmet());
 app.use(
   cors({
-    origin: allowedClientOrigins,
+    origin(origin, callback) {
+      if (!origin || allowedClientOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin is not allowed by CORS.'));
+    },
     credentials: true,
   })
 );

@@ -1,5 +1,3 @@
-import mongoose from 'mongoose';
-import { connectDB, disconnectDB } from '../config/db.js';
 import User from '../models/User.js';
 import Farm from '../models/Farm.js';
 import Field from '../models/Field.js';
@@ -380,41 +378,4 @@ export async function seedIfEmpty() {
   console.log('[Seed] Created demo farmer (demo@smartfarm.io / SmartFarm123!) and sample data.');
 }
 
-// Run standalone via `npm run seed`
-const isDirectExecution =
-  process.argv[1] &&
-  (process.argv[1].endsWith('seedData.js') || process.argv[1].endsWith('seedData.mjs'));
-
-if (isDirectExecution) {
-  (async () => {
-    try {
-      await connectDB();
-      let user = await User.findOne({ email: 'demo@smartfarm.io' });
-      if (!user) {
-        user = await User.create({
-          name: 'Rajesh Patil',
-          email: 'demo@smartfarm.io',
-          password: 'SmartFarm123!',
-          phone: '+91 98765 43210',
-          location: {
-            city: 'Pune',
-            state: 'Maharashtra',
-            country: 'IN',
-            lat: 18.5204,
-            lon: 73.8567,
-          },
-          demoModeEnabled: true,
-        });
-      }
-      const res = await seedSampleForUser(user);
-      console.log('[Seed] Result:', res);
-      await disconnectDB();
-      process.exit(0);
-    } catch (err) {
-      console.error('[Seed] Failed:', err);
-      await mongoose.disconnect();
-      process.exit(1);
-    }
-  })();
-}
 

@@ -1,55 +1,21 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
 
-const deviceCommandSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    fieldId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Field',
-      required: true,
-      index: true,
-    },
-    deviceId: {
-      type: String,
-      required: true,
-      trim: true,
-      uppercase: true,
-      index: true,
-    },
-    commandType: {
-      type: String,
-      enum: ['PUMP_ON', 'PUMP_OFF', 'ALARM_ON', 'ALARM_OFF', 'SYNC_THRESHOLDS'],
-      required: true,
-    },
-    payload: {
-      type: mongoose.Schema.Types.Mixed,
-      default: {},
-    },
-    status: {
-      type: String,
-      enum: ['pending', 'acknowledged', 'executed', 'expired'],
-      default: 'pending',
-      index: true,
-    },
-    issuedBy: {
-      type: String,
-      enum: ['farmer', 'system', 'demo'],
-      default: 'farmer',
-    },
-    acknowledgedAt: {
-      type: Date,
-      default: null,
-    },
-  },
-  { timestamps: true }
-);
+export default class DeviceCommand extends MemoryModel {
+  static defaults = {
+    payload: {},
+    status: 'pending',
+    issuedBy: 'farmer',
+    acknowledgedAt: null,
+  };
 
-deviceCommandSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
-
-export default mongoose.model('DeviceCommand', deviceCommandSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId || !values.fieldId) errors.references = 'Farmer and field are required';
+    if (!values.deviceId) errors.deviceId = 'Device ID is required';
+    if (!['PUMP_ON', 'PUMP_OFF', 'ALARM_ON', 'ALARM_OFF', 'SYNC_THRESHOLDS'].includes(values.commandType)) {
+      errors.commandType = 'Invalid device command';
+    }
+    if (!['pending', 'acknowledged', 'executed', 'expired'].includes(values.status)) errors.status = 'Invalid command status';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}

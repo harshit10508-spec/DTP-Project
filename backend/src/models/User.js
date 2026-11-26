@@ -1,87 +1,59 @@
-import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { MemoryModel, validationError } from './memoryModel.js';
 
-const userSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: [true, 'Farmer name is required'],
-      trim: true,
-      maxlength: 100,
-    },
-    email: {
-      type: String,
-      required: [true, 'Email is required'],
-      unique: true,
-      lowercase: true,
-      trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
-    },
-    password: {
-      type: String,
-      required: [true, 'Password is required'],
-      minlength: [6, 'Password must be at least 6 characters'],
-      select: false,
-    },
-    phone: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    role: {
-      type: String,
-      enum: ['farmer', 'admin'],
-      default: 'farmer',
-    },
-    location: {
-      city: { type: String, trim: true, default: 'Pune' },
-      state: { type: String, trim: true, default: 'Maharashtra' },
-      country: { type: String, trim: true, default: 'IN' },
-      lat: { type: Number, default: 18.5204 },
-      lon: { type: Number, default: 73.8567 },
-    },
-    irrigationSettings: {
-      defaultMinMoisture: { type: Number, default: 30, min: 5, max: 80 },
-      defaultMaxMoisture: { type: Number, default: 70, min: 20, max: 95 },
-      autoIrrigationEnabled: { type: Boolean, default: true },
-      pumpFlowRateLpm: { type: Number, default: 45, min: 1, max: 1000 },
-      maxContinuousRunMinutes: { type: Number, default: 60, min: 5, max: 360 },
-    },
-    notificationPreferences: {
-      lowMoisture: { type: Boolean, default: true },
-      pumpEvents: { type: Boolean, default: true },
-      animalIntrusion: { type: Boolean, default: true },
-      weatherWarnings: { type: Boolean, default: true },
-      sensorDisconnected: { type: Boolean, default: true },
-      pushEnabled: { type: Boolean, default: false },
-      smsEnabled: { type: Boolean, default: false },
-      telegramEnabled: { type: Boolean, default: false },
-      telegramChatId: { type: String, trim: true, default: '' },
-    },
-    demoModeEnabled: {
-      type: Boolean,
-      default: true,
-    },
+const nestedDefaults = {
+  location: { city: 'Pune', state: 'Maharashtra', country: 'IN', lat: 18.5204, lon: 73.8567 },
+  irrigationSettings: {
+    defaultMinMoisture: 30,
+    defaultMaxMoisture: 70,
+    autoIrrigationEnabled: true,
+    pumpFlowRateLpm: 45,
+    maxContinuousRunMinutes: 60,
   },
-  { timestamps: true }
-);
-
-userSchema.pre('save', async function hashPassword(next) {
-  if (!this.isModified('password')) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
-
-userSchema.methods.comparePassword = async function comparePassword(candidate) {
-  return bcrypt.compare(candidate, this.password);
+  notificationPreferences: {
+    lowMoisture: true,
+    pumpEvents: true,
+    animalIntrusion: true,
+    weatherWarnings: true,
+    sensorDisconnected: true,
+    pushEnabled: false,
+    smsEnabled: false,
+    telegramEnabled: false,
+    telegramChatId: '',
+  },
 };
 
-userSchema.methods.toSafeObject = function toSafeObject() {
-  const obj = this.toObject();
-  delete obj.password;
-  return obj;
-};
+export default class User extends MemoryModel {
+  static defaults = {
+    phone: '',
+    role: 'farmer',
+    ...nestedDefaults,
+    demoModeEnabled: true,
+  };
+  static hiddenFields = ['password'];
+  static uniqueFields = ['email'];
 
-export default mongoose.model('User', userSchema);
+  static async prepare(values) {
+    values.email = String(values.email || '').trim().toLowerCase();
+    values.name = String(values.name || '').trim();
+    if (values.password && !/^\$2[aby]\$/.test(values.password)) {
+      if (values.password.length < 6) {
+        throw validationError({ password: 'Password must be at least 6 characters' });
+      }
+      values.password = await bcrypt.hash(values.password, 10);
+    }
+  }
 
+  static validate(values) {
+    const errors = {};
+    if (!values.name) errors.name = 'Farmer name is required';
+    if (!/^\S+@\S+\.\S+$/.test(values.email || '')) errors.email = 'Please provide a valid email address';
+    if (!values.password) errors.password = 'Password is required';
+    if (!['farmer', 'admin'].includes(values.role)) errors.role = 'Role must be farmer or admin';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+
+  static async comparePassword(user, candidate) {
+    return bcrypt.compare(candidate, user.password || '');
+  }
+}

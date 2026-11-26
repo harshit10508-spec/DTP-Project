@@ -1,97 +1,31 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
+import Farm from './Farm.js';
+import Field from './Field.js';
 
-const animalDetectionSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    farmId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Farm',
-      required: true,
-      index: true,
-    },
-    fieldId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Field',
-      required: true,
-      index: true,
-    },
-    eventId: {
-      type: String,
-      required: true,
-      unique: true,
-      index: true,
-    },
-    sensorId: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    sensorType: {
-      type: String,
-      enum: ['PIR', 'IR', 'Laser'],
-      required: true,
-      index: true,
-    },
-    farmZone: {
-      type: String,
-      required: true,
-      trim: true,
-      index: true,
-    },
-    detectionStatus: {
-      type: String,
-      enum: ['Detected', 'Cleared', 'Acknowledged'],
-      default: 'Detected',
-      index: true,
-    },
-    alarmStatus: {
-      type: String,
-      enum: ['ON', 'OFF'],
-      default: 'ON',
-    },
-    notificationDeliveryStatus: {
-      type: String,
-      enum: ['Delivered', 'Pending', 'Failed'],
-      default: 'Delivered',
-    },
-    acknowledged: {
-      type: Boolean,
-      default: false,
-      index: true,
-    },
-    acknowledgedAt: {
-      type: Date,
-      default: null,
-    },
-    notes: {
-      type: String,
-      trim: true,
-      default:
-        'Motion/beam interruption detected by perimeter sensor (species cannot be determined by PIR/IR hardware).',
-    },
-    dataSource: {
-      type: String,
-      enum: ['demo', 'hardware'],
-      default: 'demo',
-      index: true,
-    },
-    detectedAt: {
-      type: Date,
-      required: true,
-      default: Date.now,
-      index: true,
-    },
-  },
-  { timestamps: true }
-);
+export default class AnimalDetection extends MemoryModel {
+  static defaults = {
+    detectionStatus: 'Detected',
+    alarmStatus: 'ON',
+    notificationDeliveryStatus: 'Delivered',
+    acknowledged: false,
+    acknowledgedAt: null,
+    notes: 'Motion/beam interruption detected by perimeter sensor (species cannot be determined by PIR/IR hardware).',
+    dataSource: 'demo',
+    detectedAt: () => new Date(),
+  };
+  static uniqueFields = ['eventId'];
+  static references = {
+    farmId: { model: Farm },
+    fieldId: { model: Field },
+  };
 
-animalDetectionSchema.index({ userId: 1, detectedAt: -1 });
-animalDetectionSchema.index({ userId: 1, farmZone: 1, detectedAt: -1 });
-
-export default mongoose.model('AnimalDetection', animalDetectionSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId || !values.farmId || !values.fieldId) errors.references = 'Farmer, farm and field are required';
+    if (!values.eventId) errors.eventId = 'Event ID is required';
+    if (!values.sensorId) errors.sensorId = 'Sensor ID is required';
+    if (!['PIR', 'IR', 'Laser'].includes(values.sensorType)) errors.sensorType = 'Invalid sensor type';
+    if (!values.farmZone) errors.farmZone = 'Farm zone is required';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}

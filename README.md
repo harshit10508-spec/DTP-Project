@@ -1,8 +1,8 @@
 # SmartFarm – Smart Irrigation and Animal Intrusion Detection System
 
-SmartFarm is a full-stack agricultural monitoring and automation web application built with **React.js (Vite)**, **Tailwind CSS**, **Node.js**, **Express.js**, and **MongoDB (Mongoose)**.
+SmartFarm is a full-stack agricultural monitoring and automation web application built with **React.js (Vite)**, **Tailwind CSS**, and **Node.js/Express.js**. The backend uses temporary in-memory JavaScript storage and has no database dependency.
 
-It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, water pump cycles, and PIR/IR/laser perimeter detection) while keeping a clean, authenticated **Hardware Device API layer** (`/api/device/*`) ready for future **Arduino / ESP8266** microcontroller integration.
+It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, water pump cycles, and PIR/IR/laser perimeter detection) while keeping an authenticated **Hardware Device API layer** (`/api/device/*`) for **Arduino / ESP8266** microcontroller integration. All records exist only in process memory and reset whenever the backend restarts or sleeps.
 
 ---
 
@@ -10,11 +10,11 @@ It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, wat
 
 1. **Authentication & Security**: Farmer registration, login, logout, protected routes, profile & password updates, bcrypt password hashing, and JWT authentication.
 2. **Dashboard**: Live overview of current soil moisture, pump status, irrigation mode, weather conditions (temperature, humidity, rainfall probability), water usage, animal intrusion counts, perimeter security status, last irrigation time, recent activity, and Demo Mode indicator.
-3. **Soil Moisture Monitoring & History**: Persistent timestamped readings per farm/field/sensor with `dataSource` tagging (`demo` vs `hardware`), min/max/avg summary stats, Dry/Normal/Wet classification, hourly/daily/weekly/monthly charts, date/field/status filters, and CSV/PDF report export.
+3. **Soil Moisture Monitoring & History**: Timestamped in-memory readings per farm/field/sensor with `dataSource` tagging (`demo` vs `hardware`), min/max/avg summary stats, Dry/Normal/Wet classification, hourly/daily/weekly/monthly charts, date/field/status filters, and CSV/PDF report export.
 4. **Irrigation & Water Pump Management**: Automatic & manual modes, configurable min/max moisture thresholds per field, mandatory safety confirmation modal for manual pump activation, accurate pump start/stop timestamps, cycle durations, estimated water consumption, and daily/weekly/monthly summaries.
 5. **Animal Intrusion Detection & Farm Security**: Simulated PIR, IR, and Laser sensor events with unique Event IDs (`DET-YYYYMMDD-XXXXXX`), zone monitoring, alarm ON/OFF toggles, alert acknowledgement, daily/weekly/monthly intrusion statistics, and most active zone tracking. *(Note: PIR/IR/laser sensors detect movement/beam interruption only and do not claim animal species identification.)*
 6. **Weather Forecast**: OpenWeather API integration via `OPENWEATHER_API_KEY` with graceful fallback estimation if no key is configured, configurable farm location, extended forecast, and irrigation suggestions based on weather + soil moisture.
-7. **Notification Centre**: Persistent alerts for low moisture, pump start/stop, animal intrusion, alarm activation, sensor disconnection, and weather warnings with severity/type/read filters, acknowledgement, and future delivery hooks (Push, Telegram, SMS).
+7. **Notification Centre**: In-memory alerts for low moisture, pump start/stop, animal intrusion, alarm activation, sensor disconnection, and weather warnings with severity/type/read filters, acknowledgement, and future delivery hooks (Push, Telegram, SMS).
 8. **Analytics & Reports**: Daily, weekly, and monthly charts for soil moisture, water consumption, pump running hours, irrigation cycles, and animal intrusion frequency, with CSV and PDF export.
 9. **Farm & Crop Management**: Full CRUD for farms and fields/zones with crop type, soil type, planting date, and moisture thresholds.
 10. **Sensor & Device Management**: Device registry (`soil_moisture`, `pir`, `ir_laser`, `arduino_esp8266`, `pump_controller`), simulated online/offline toggling, and hardware API key generation/rotation.
@@ -29,10 +29,10 @@ It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, wat
 │   ├── .env.example
 │   ├── package.json
 │   ├── src/
-│   │   ├── config/          # env.js, db.js
+│   │   ├── config/          # Runtime environment configuration
 │   │   ├── controllers/     # REST route handlers
 │   │   ├── middleware/      # JWT auth, device auth, error handling
-│   │   ├── models/          # Mongoose schemas & indexes
+│   │   ├── models/          # In-memory JavaScript models and stores
 │   │   ├── routes/          # Express routers
 │   │   ├── seed/            # Sample farmer & 14-day historical seeder
 │   │   ├── services/        # Irrigation, intrusion, weather, simulator, notifications
@@ -59,27 +59,9 @@ It supports **Demo Mode** (simulated IoT sensor telemetry for soil moisture, wat
 
 - **Node.js** v18+ (tested on Node v24)
 - **npm** v9+
-- **MongoDB**: either a local MongoDB Community Server OR a free cloud **MongoDB Atlas** cluster.
+- No database is required.
 
 ---
-
-## MongoDB Setup Options
-
-### Option A: Local MongoDB
-Install MongoDB Community Server and ensure it is running on `mongodb://127.0.0.1:27017`.
-
-### Option B: MongoDB Atlas (Recommended if MongoDB is not installed locally)
-1. Create a free account at https://www.mongodb.com/atlas and provision an **M0 Free Cluster**.
-2. In **Database Access**, create a database user with username and password.
-3. In **Network Access**, add your IP address (or `0.0.0.0/0` for development testing).
-4. Click **Connect → Drivers** and copy your connection string:
-   ```
-   mongodb+srv://<username>:<password>@<cluster>.mongodb.net/smartfarm?retryWrites=true&w=majority
-   ```
-5. Paste that URI into `backend/.env` as `MONGODB_URI=...`.
-
-### Option C: Local In-Memory Evaluation Mode (No MongoDB installation required)
-For quick local testing without installing MongoDB, set `USE_IN_MEMORY_DB=true` in `backend/.env`. Note that in-memory data resets when the backend stops.
 
 ---
 
@@ -91,12 +73,7 @@ cd backend
 npm install
 cp .env.example .env
 ```
-Edit `backend/.env` to set `MONGODB_URI`, `JWT_SECRET`, and optionally `OPENWEATHER_API_KEY`.
-
-Seed sample data (optional — the server also auto-seeds a demo account if the database is empty):
-```bash
-npm run seed
-```
+Copy `.env.example` to `.env`. Set `JWT_SECRET` to a long random value for local use and optionally configure `OPENWEATHER_API_KEY`. Demo data is initialized automatically when the server starts.
 
 Start the backend server:
 ```bash
@@ -115,11 +92,13 @@ npm run dev
 The frontend runs at `http://localhost:5173`.
 
 ### 3. Demo Account Credentials
-If seeded, you can sign in immediately with:
+Sign in with the automatically initialized demo account:
 - **Email:** `demo@smartfarm.io`
 - **Password:** `SmartFarm123!`
 
 Or register a new farmer account and click **"Load Sample Farm & Sensors"** from the Dashboard or Farm Management page.
+
+> **Temporary storage:** users, farms, fields, sensors, moisture readings, pump logs, intrusion events, notifications, weather records, and device commands are held in memory. Data is cleared when the backend process restarts or a Render free instance sleeps/restarts. This is intentionally not persistent storage.
 
 ---
 
@@ -135,6 +114,37 @@ Or register a new farmer account and click **"Load Sample Farm & Sensors"** from
   cd frontend
   npm run build
   ```
+
+---
+
+## Free Deployment
+
+### Backend on Render
+
+Create a Web Service from this repository and use:
+
+- **Root Directory:** `backend`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+
+Set these Render environment variables:
+
+- `NODE_ENV=production`
+- `JWT_SECRET` — a long random secret; Render can generate one.
+- `CLIENT_URL` — the exact deployed Vercel origin, such as `https://smartfarm.vercel.app`.
+- `CLIENT_URLS` — optional comma-separated extra allowed frontend origins.
+- `OPENWEATHER_API_KEY` — optional; fallback weather is used if unset.
+- `DEMO_SIMULATOR_ENABLED=true`
+
+The backend listens on `0.0.0.0` and Render's `PORT`. The included [`render.yaml`](./render.yaml) provides a deployment blueprint. There are no database connections or database credentials to configure.
+
+### Frontend on Vercel
+
+Import the repository and set the Vercel **Root Directory** to `frontend`. Vercel detects the Vite build; the output directory is `dist`. Set:
+
+- `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api`
+
+The included [`frontend/vercel.json`](./frontend/vercel.json) enables client-side route fallback. Configure the Render `CLIENT_URL` to match the final Vercel origin exactly. Production builds require `VITE_API_URL`; localhost is used only for local development.
 
 ---
 

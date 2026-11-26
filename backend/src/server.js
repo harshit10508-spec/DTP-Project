@@ -1,5 +1,4 @@
 import env from './config/env.js';
-import { connectDB, disconnectDB } from './config/db.js';
 import app from './app.js';
 import simulatorManager from './services/simulatorService.js';
 import { seedIfEmpty } from './seed/seedData.js';
@@ -8,14 +7,12 @@ let server = null;
 
 async function startServer() {
   try {
-    await connectDB();
-
     if (env.nodeEnv !== 'test') {
       await seedIfEmpty();
     }
 
-    server = app.listen(env.port, () => {
-      console.log(`[Server] SmartFarm API running on http://localhost:${env.port}`);
+    server = app.listen(env.port, '0.0.0.0', () => {
+      console.log(`[Server] SmartFarm API listening on port ${env.port}`);
       simulatorManager.start();
     });
   } catch (err) {
@@ -30,7 +27,6 @@ async function shutdown(signal) {
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
-  await disconnectDB();
   process.exit(0);
 }
 

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: smartfarm-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: CLIENT_URLS
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: DEMO_SIMULATOR_ENABLED
+        value: "true"
+      - key: DEMO_SIMULATOR_INTERVAL_MS
+        value: "15000"
+      - key: DEMO_INTRUSION_PROBABILITY
+        value: "0.12"
+      - key: DEVICE_TIMESTAMP_TOLERANCE_SECONDS
+        value: "300"

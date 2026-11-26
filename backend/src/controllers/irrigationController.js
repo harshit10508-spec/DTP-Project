@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
 import Field from '../models/Field.js';
 import PumpLog from '../models/PumpLog.js';
 import Sensor from '../models/Sensor.js';
+import { isValidId } from '../models/memoryModel.js';
 import {
   startPumpForField,
   stopPumpForField,
@@ -20,7 +20,7 @@ export async function getIrrigationOverview(req, res, next) {
       .lean();
 
     const logFilter = { userId };
-    if (fieldId && mongoose.isValidObjectId(fieldId)) logFilter.fieldId = fieldId;
+    if (fieldId && isValidId(fieldId)) logFilter.fieldId = fieldId;
     if (dataSource && ['demo', 'hardware'].includes(dataSource)) {
       logFilter.dataSource = dataSource;
     }

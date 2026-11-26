@@ -1,71 +1,19 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
 
-const forecastDaySchema = new mongoose.Schema(
-  {
-    date: String,
-    tempMin: Number,
-    tempMax: Number,
-    humidity: Number,
-    windSpeed: Number,
-    rainfallProbability: Number,
-    condition: String,
-    description: String,
-    icon: String,
-  },
-  { _id: false }
-);
+export default class WeatherRecord extends MemoryModel {
+  static defaults = {
+    current: {},
+    forecast: [],
+    irrigationSuggestion: '',
+    source: 'openweather',
+    apiNotice: '',
+    fetchedAt: () => new Date(),
+  };
 
-const weatherRecordSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    locationName: {
-      type: String,
-      required: true,
-    },
-    lat: Number,
-    lon: Number,
-    current: {
-      temperature: Number,
-      feelsLike: Number,
-      humidity: Number,
-      windSpeed: Number,
-      rainfallProbability: Number,
-      condition: String,
-      description: String,
-      icon: String,
-    },
-    forecast: {
-      type: [forecastDaySchema],
-      default: [],
-    },
-    irrigationSuggestion: {
-      type: String,
-      default: '',
-    },
-    source: {
-      type: String,
-      enum: ['openweather', 'fallback_estimate'],
-      default: 'openweather',
-    },
-    apiNotice: {
-      type: String,
-      default: '',
-    },
-    fetchedAt: {
-      type: Date,
-      default: Date.now,
-      index: true,
-    },
-  },
-  { timestamps: true }
-);
-
-weatherRecordSchema.index({ userId: 1, fetchedAt: -1 });
-
-export default mongoose.model('WeatherRecord', weatherRecordSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId) errors.userId = 'Farmer is required';
+    if (!values.locationName) errors.locationName = 'Weather location is required';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}

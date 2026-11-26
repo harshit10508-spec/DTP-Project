@@ -1,27 +1,19 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
-import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../src/app.js';
 import { seedIfEmpty } from '../src/seed/seedData.js';
 import simulatorManager from '../src/services/simulatorService.js';
+import { clearAllMemoryStores } from '../src/models/memoryModel.js';
 
-let mongod;
 let authToken;
 let farmId;
 let fieldId;
-let sensorMongoId;
 let deviceId;
 let deviceApiKey;
 
 beforeAll(async () => {
-  mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
-}, 240000);
-
-afterAll(async () => {
-  await mongoose.disconnect();
-  if (mongod) await mongod.stop();
+  clearAllMemoryStores();
+  await seedIfEmpty();
 });
 
 describe('SmartFarm Full-Stack API Integration Tests', () => {
@@ -29,6 +21,23 @@ describe('SmartFarm Full-Stack API Integration Tests', () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+  });
+
+  it('initializes demo data and accepts the demo farmer credentials', async () => {
+    const login = await request(app).post('/api/auth/login').send({
+      email: 'demo@smartfarm.io',
+      password: 'SmartFarm123!',
+    });
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe('demo@smartfarm.io');
+    expect(login.body.user.password).toBeUndefined();
+
+    const dashboard = await request(app)
+      .get('/api/dashboard')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.body.data.overview.totalFarms).toBe(2);
+    expect(dashboard.body.data.overview.totalFields).toBe(3);
   });
 
   it('registers, logs in, and fetches farmer profile with JWT protection', async () => {
@@ -100,12 +109,12 @@ describe('SmartFarm Full-Stack API Integration Tests', () => {
         dataSource: 'hardware',
       });
     expect(sensorRes.status).toBe(201);
-    sensorMongoId = sensorRes.body.data._id;
+    expect(sensorRes.body.data.apiKeyHash).toBeUndefined();
     deviceApiKey = sensorRes.body.deviceApiKey;
     expect(deviceApiKey).toMatch(/^sf_dev_/);
   });
 
-  it('records persistent moisture readings, triggers auto irrigation, and supports manual pump with safety check', async () => {
+  it('retains moisture readings in memory, triggers auto irrigation, and checks manual pump safety', async () => {
     // Reading below 30% should trigger automatic pump start
     const r1 = await request(app)
       .post('/api/moisture/sample')

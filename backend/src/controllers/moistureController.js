@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
 import MoistureReading from '../models/MoistureReading.js';
 import Field from '../models/Field.js';
 import Sensor from '../models/Sensor.js';
+import { isValidId } from '../models/memoryModel.js';
 import { recordMoistureReading } from '../services/irrigationService.js';
 import { parseDateRangeQuery } from '../utils/helpers.js';
 import { AppError } from '../middleware/errorMiddleware.js';
@@ -22,8 +22,8 @@ export async function getMoistureReadings(req, res, next) {
     } = req.query;
 
     const filter = { userId };
-    if (fieldId && mongoose.isValidObjectId(fieldId)) filter.fieldId = fieldId;
-    if (farmId && mongoose.isValidObjectId(farmId)) filter.farmId = farmId;
+    if (fieldId && isValidId(fieldId)) filter.fieldId = fieldId;
+    if (farmId && isValidId(farmId)) filter.farmId = farmId;
     if (dataSource && ['demo', 'hardware'].includes(dataSource)) {
       filter.dataSource = dataSource;
     }
@@ -51,12 +51,12 @@ export async function getMoistureReadings(req, res, next) {
         {
           $match: {
             ...filter,
-            userId: new mongoose.Types.ObjectId(userId),
+            userId,
             ...(filter.fieldId
-              ? { fieldId: new mongoose.Types.ObjectId(filter.fieldId) }
+              ? { fieldId: filter.fieldId }
               : {}),
             ...(filter.farmId
-              ? { farmId: new mongoose.Types.ObjectId(filter.farmId) }
+              ? { farmId: filter.farmId }
               : {}),
           },
         },
@@ -97,7 +97,7 @@ export async function getMoistureReadings(req, res, next) {
 
 export async function getMoistureChartData(req, res, next) {
   try {
-    const userId = new mongoose.Types.ObjectId(req.user._id);
+    const userId = req.user._id;
     const { period = 'daily', fieldId, dataSource, startDate, endDate } = req.query;
 
     const now = new Date();
@@ -125,8 +125,8 @@ export async function getMoistureChartData(req, res, next) {
 
     const customRange = parseDateRangeQuery({ startDate, endDate });
     if (customRange) match.timestamp = customRange;
-    if (fieldId && mongoose.isValidObjectId(fieldId)) {
-      match.fieldId = new mongoose.Types.ObjectId(fieldId);
+    if (fieldId && isValidId(fieldId)) {
+      match.fieldId = fieldId;
     }
     if (dataSource && ['demo', 'hardware'].includes(dataSource)) {
       match.dataSource = dataSource;
@@ -215,7 +215,7 @@ export async function exportMoistureCsv(req, res, next) {
     const { fieldId, dataSource, startDate, endDate } = req.query;
     const filter = { userId };
 
-    if (fieldId && mongoose.isValidObjectId(fieldId)) filter.fieldId = fieldId;
+    if (fieldId && isValidId(fieldId)) filter.fieldId = fieldId;
     if (dataSource && ['demo', 'hardware'].includes(dataSource)) {
       filter.dataSource = dataSource;
     }

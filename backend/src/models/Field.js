@@ -1,98 +1,34 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
+import Farm from './Farm.js';
 
-const fieldSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    farmId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Farm',
-      required: true,
-      index: true,
-    },
-    name: {
-      type: String,
-      required: [true, 'Field name is required'],
-      trim: true,
-      maxlength: 120,
-    },
-    zoneName: {
-      type: String,
-      trim: true,
-      default: function defaultZone() {
-        return this.name;
-      },
-    },
-    cropName: {
-      type: String,
-      required: [true, 'Crop name is required'],
-      trim: true,
-    },
-    soilType: {
-      type: String,
-      enum: ['Loamy', 'Clay', 'Sandy', 'Silty', 'Black Cotton', 'Red Laterite', 'Other'],
-      default: 'Loamy',
-    },
-    plantingDate: {
-      type: Date,
-      default: Date.now,
-    },
-    area: {
-      type: Number,
-      min: 0.05,
-      default: 1,
-    },
-    minMoistureThreshold: {
-      type: Number,
-      default: 30,
-      min: 5,
-      max: 80,
-    },
-    maxMoistureThreshold: {
-      type: Number,
-      default: 70,
-      min: 15,
-      max: 95,
-    },
-    irrigationMode: {
-      type: String,
-      enum: ['automatic', 'manual'],
-      default: 'automatic',
-    },
-    pumpStatus: {
-      type: String,
-      enum: ['ON', 'OFF'],
-      default: 'OFF',
-    },
-    alarmStatus: {
-      type: String,
-      enum: ['ON', 'OFF'],
-      default: 'OFF',
-    },
-    lastIrrigationAt: {
-      type: Date,
-      default: null,
-    },
-    currentMoisture: {
-      type: Number,
-      default: 48,
-      min: 0,
-      max: 100,
-    },
-    pumpFlowRateLpm: {
-      type: Number,
-      default: 45,
-      min: 1,
-    },
-  },
-  { timestamps: true }
-);
+export default class Field extends MemoryModel {
+  static defaults = {
+    soilType: 'Loamy',
+    plantingDate: () => new Date(),
+    area: 1,
+    minMoistureThreshold: 30,
+    maxMoistureThreshold: 70,
+    irrigationMode: 'automatic',
+    pumpStatus: 'OFF',
+    alarmStatus: 'OFF',
+    lastIrrigationAt: null,
+    currentMoisture: 48,
+    pumpFlowRateLpm: 45,
+  };
+  static references = { farmId: { model: Farm } };
 
-fieldSchema.index({ userId: 1, farmId: 1 });
-
-export default mongoose.model('Field', fieldSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId) errors.userId = 'Farmer is required';
+    if (!values.farmId) errors.farmId = 'Farm is required';
+    if (!String(values.name || '').trim()) errors.name = 'Field name is required';
+    if (!String(values.cropName || '').trim()) errors.cropName = 'Crop name is required';
+    if (!values.zoneName) values.zoneName = values.name;
+    if (Number(values.minMoistureThreshold) >= Number(values.maxMoistureThreshold)) {
+      errors.minMoistureThreshold = 'Minimum moisture threshold must be less than maximum threshold';
+    }
+    if (!['automatic', 'manual'].includes(values.irrigationMode)) errors.irrigationMode = 'Invalid irrigation mode';
+    if (!['ON', 'OFF'].includes(values.pumpStatus)) errors.pumpStatus = 'Invalid pump status';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}

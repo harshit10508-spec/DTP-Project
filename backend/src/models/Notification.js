@@ -1,87 +1,27 @@
-import mongoose from 'mongoose';
+import { MemoryModel, validationError } from './memoryModel.js';
+import Field from './Field.js';
 
-const notificationSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    farmId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Farm',
-      default: null,
-    },
-    fieldId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Field',
-      default: null,
-    },
-    type: {
-      type: String,
-      enum: [
-        'low_moisture',
-        'pump_started',
-        'pump_stopped',
-        'animal_intrusion',
-        'alarm_activated',
-        'sensor_disconnected',
-        'weather_warning',
-      ],
-      required: true,
-      index: true,
-    },
-    title: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    message: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    severity: {
-      type: String,
-      enum: ['info', 'warning', 'critical'],
-      default: 'info',
-      index: true,
-    },
-    read: {
-      type: Boolean,
-      default: false,
-      index: true,
-    },
-    acknowledged: {
-      type: Boolean,
-      default: false,
-    },
-    acknowledgedAt: {
-      type: Date,
-      default: null,
-    },
-    dataSource: {
-      type: String,
-      enum: ['demo', 'hardware', 'system'],
-      default: 'system',
-    },
-    channels: {
-      inApp: { type: String, enum: ['delivered', 'failed'], default: 'delivered' },
-      push: { type: String, enum: ['disabled', 'queued', 'sent'], default: 'disabled' },
-      telegram: { type: String, enum: ['disabled', 'queued', 'sent'], default: 'disabled' },
-      sms: { type: String, enum: ['disabled', 'queued', 'sent'], default: 'disabled' },
-    },
-    metadata: {
-      type: mongoose.Schema.Types.Mixed,
-      default: {},
-    },
-  },
-  { timestamps: true }
-);
+export default class Notification extends MemoryModel {
+  static defaults = {
+    farmId: null,
+    fieldId: null,
+    severity: 'info',
+    read: false,
+    acknowledged: false,
+    acknowledgedAt: null,
+    dataSource: 'system',
+    channels: { inApp: 'delivered', push: 'disabled', telegram: 'disabled', sms: 'disabled' },
+    metadata: {},
+  };
+  static references = { fieldId: { model: Field } };
 
-notificationSchema.index({ userId: 1, createdAt: -1 });
-notificationSchema.index({ userId: 1, read: 1, createdAt: -1 });
-
-export default mongoose.model('Notification', notificationSchema);
-
+  static validate(values) {
+    const errors = {};
+    if (!values.userId) errors.userId = 'Farmer is required';
+    if (!values.type) errors.type = 'Notification type is required';
+    if (!String(values.title || '').trim()) errors.title = 'Notification title is required';
+    if (!String(values.message || '').trim()) errors.message = 'Notification message is required';
+    if (!['info', 'warning', 'critical'].includes(values.severity)) errors.severity = 'Invalid notification severity';
+    if (Object.keys(errors).length) throw validationError(errors);
+  }
+}
