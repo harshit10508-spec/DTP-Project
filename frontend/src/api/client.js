@@ -58,3 +58,18 @@ export const getApiErrorMessage = (error) => {
 };
 
 export default api;
+export const getApiErrorMessage = (error) => {
+  if (error?.code === "ECONNABORTED") {
+    return "Server timeout. Please try again.";
+  }
+
+  if (!error?.response) {
+    return "Unable to connect to the server.";
+  }
+
+  return (
+    error.response.data?.message ||
+    error.response.data?.error ||
+    "Something went wrong."
+  );
+};
